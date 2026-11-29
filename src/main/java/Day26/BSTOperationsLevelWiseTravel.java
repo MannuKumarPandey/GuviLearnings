@@ -112,11 +112,11 @@ public class BSTOperationsLevelWiseTravel {
             Node rightChild = cn.right;
 
             if(leftChild  != null){
-                q.offer(leftChild);
+              //  q.offer(leftChild);
             }
 
             if(rightChild != null){
-                q.offer(rightChild);
+              //  q.offer(rightChild);
             }
 
 

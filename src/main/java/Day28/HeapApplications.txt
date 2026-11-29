@@ -1,0 +1,21 @@
+Heap Applications
+
+Heaps are extensively used in algorithm design, operating systems, networking and software engineering.
+
+Application	                 Purpose
+================             ===============================================
+CPU Scheduling	             Executes tasks according to priority
+Dijkstra's Algorithm	     Selects the minimum-distance vertex
+Prim's Algorithm	          Selects the minimum-weight edge
+Heap Sort	                  Sorts elements efficiently
+Top K Elements	              Maintains the K largest or smallest elements
+Data Stream Median	          Maintains the running median using two Heaps
+Huffman Coding	              Selects minimum-frequency nodes
+Event Scheduling	          Processes the earliest event
+Load Balancing	              Selects the least-loaded server
+Merge K Sorted Lists	      Retrieves the smallest available element
+Task Scheduling	              Prioritizes pending tasks
+Network Routing	              Selects efficient paths
+Financial Order Books	      Supports price-based priority
+Memory Management	          Supports priority-based allocation strategies
+Discrete Event Simulation	   Processes events chronologically

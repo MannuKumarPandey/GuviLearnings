@@ -1,0 +1,926 @@
+//Mongo DB download link : https://www.mongodb.com/try/download/community
+//Git Link : https://github.com/MannuKumarPandey/GuviLearnings
+
+
+//
+//                  MONGODB | 100 PRACTICAL QUERY MASTERCLASS
+//                INSTRUCTOR'S COMMAND HANDBOOK - TRAINING EDITION
+//
+//     Environment   : MongoDB Community Server 8.0.40 / MongoDB Compass
+//     Database      : HCLGuvi
+//     Source        : employees (100 generated fictional employees; optional
+//                     earlier sample records may also be present)
+//     Practice lab  : employee_training_lab
+//     References    : employee_training_departments
+//     Audience      : Freshers, Java/React developers, aspiring data engineers
+//     Difficulty    : Foundation -> Intermediate -> Advanced
+//
+// =============================================================================
+// GETTING STARTED
+// =============================================================================
+//
+// 01. Connect Compass to mongodb://127.0.0.1:27017.
+// 02. Select your connection, then click Open MongoDB shell (upper right).
+// 03. Execute the queries BELOW one at a time, in their numbered order.
+// 04. Every numbered command is a single line, ready to copy and paste.
+// 05. Every entry includes purpose, concept, a practical note and expected
+//     behavior. Expected counts depend on your actual database contents.
+// 06. Lines beginning with // are comments. This .txt file is a handout;
+//     "use" and "show" are interactive mongosh helpers, not JavaScript syntax.
+// 07. In Compass Documents > Filter, use only an object such as
+//     {department: "Engineering"}; never paste the full db.employees.find(...).
+// 08. Execute the seeded dataset creation from the previous exercise first
+//     if employees does not exist or is empty.
+//
+
+
+
+
+
+
+
+// SAFETY / REPEAT PRACTICE
+// - All salary examples use annual INR, not monthly pay or real salaries.
+// - The employee data is fictional and intended for local training only.
+// - Source employees are read-only throughout; query 90 creates an index.
+// - CRUD and validation are isolated in a reserved practice collection.
+// - Queries 98 and 99 clean up only specified training documents; run them
+//   before repeating a partial practice session. Do not use these reserved
+//   collection names if they contain unrelated important data.
+// - Query 50, 51 and 97 use deterministic IDs and may report duplicate keys
+//   if repeated before cleanup. Repeated $inc, $mul, $push and array updates
+//   change the demo values again, so execute the sequence only once per lab.
+// - Keep the MongoDB service running and do not expose this unauthenticated
+//   local training instance to external networks.
+//
+//
+
+
+
+
+
+// =============================================================================
+// TABLE OF CONTENTS
+// =============================================================================
+// 01 | DATABASE FOUNDATIONS                              001-006
+// 02 | COMPARISON, LOGICAL & SEARCH OPERATORS            007-026
+// 03 | EMBEDDED DOCUMENTS, ARRAYS & BSON DATES           027-036
+// 04 | PROJECTION, SORTING, PAGINATION & CURSORS         037-048
+// 05 | CREATE & UPDATE LAB                               049-065
+// 06 | DELETE OPERATIONS & VERIFICATION                  066-068
+// 07 | AGGREGATION & ANALYTICS                           069-084
+// 08 | CROSS-COLLECTION LOOKUPS                          085-089
+// 09 | INDEXES, EXPLAIN & SCHEMA VALIDATION              090-097
+// 10 | CLASSROOM CLEANUP & FINAL VERIFICATION            098-100
+
+
+
+
+
+
+
+
+// ============================================================================
+// 01 | DATABASE FOUNDATIONS
+// Navigate the existing HCLGuvi training database and understand cursor-based reads.
+// ============================================================================
+
+// QUERY 001 | Switch to the training database
+// PURPOSE : Choose the database used throughout the handbook.
+// CONCEPT : This is a mongosh helper. Selecting a new name alone does not create stored data.
+// EXPECT  : The prompt switches to HCLGuvi.
+use HCLGuvi
+
+// QUERY 002 | Display the current database
+// PURPOSE : Confirm that queries will target the intended database.
+// CONCEPT : The db variable represents the current database.
+// EXPECT  : HCLGuvi.
+db.getName()
+
+// QUERY 003 | List collections
+// PURPOSE : Check that employees exists in the database.
+// CONCEPT : MongoDB collections are analogous to SQL tables; documents are analogous to rows.
+// EXPECT  : A list containing employees.
+show collections
+
+// QUERY 004 | Read all employee documents
+// PURPOSE : Retrieve the employee dataset without filtering.
+// CONCEPT : SQL: SELECT * FROM employees. find returns a cursor; mongosh displays batches.
+//           Enter it to continue.
+// EXPECT  : Employee documents; the shell may display only the first batch.
+db.employees.find({})
+
+// QUERY 005 | Retrieve a single document
+// PURPOSE : Inspect one document and its fields.
+// CONCEPT : findOne returns one matching document, or null. Without a sort, do not assume
+//           which document is returned.
+// EXPECT  : One employee document, including its _id.
+db.employees.findOne()
+
+// QUERY 006 | Find a specific employee by business ID
+// PURPOSE : Retrieve the first generated employee by business ID.
+// CONCEPT : empId is a business field; _id is MongoDB's mandatory unique document identifier.
+// EXPECT  : The EMP1001 record if the seed data was inserted.
+db.employees.findOne({empId: "EMP1001"})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// ============================================================================
+// 02 | COMPARISON, LOGICAL & SEARCH OPERATORS
+// Translate common SQL WHERE clauses into MongoDB filter documents.
+// ============================================================================
+
+// QUERY 007 | Equality comparison ($eq)
+// PURPOSE : Retrieve Engineering employees.
+// CONCEPT : SQL: WHERE department = 'Engineering'. A shorthand is {department:
+//           'Engineering'}.
+// EXPECT  : Only matching Engineering documents.
+db.employees.find({department: {$eq: "Engineering"}})
+
+// QUERY 008 | Not equal ($ne)
+// PURPOSE : Exclude employees in HR.
+// CONCEPT : SQL-like inequality; unlike SQL NULL semantics, $ne can also match missing
+//           fields.
+// EXPECT  : Documents where department is not HR, including missing departments if present.
+db.employees.find({department: {$ne: "HR"}})
+
+
+
+
+// QUERY 009 | Greater than ($gt)
+// PURPOSE : Find salaries strictly above Rs. 10,00,000 annually.
+// CONCEPT : SQL: WHERE salary > 1000000. The boundary itself is excluded.
+// EXPECT  : Only salaries greater than 1000000.
+db.employees.find({salary: {$gt: 1000000}})
+
+// QUERY 010 | Greater than or equal ($gte)
+// PURPOSE : Find employees with at least five years of experience.
+// CONCEPT : SQL: WHERE experience >= 5.
+// EXPECT  : Employees with experience of five years or more.
+db.employees.find({experience: {$gte: 5}})
+
+// QUERY 011 | Less than ($lt)
+// PURPOSE : Find employees younger than 30.
+// CONCEPT : SQL: WHERE age < 30.
+// EXPECT  : Age 30 is excluded.
+db.employees.find({age: {$lt: 30}})
+
+// QUERY 012 | Less than or equal ($lte)
+// PURPOSE : Find early-career employees with up to three years of experience.
+// CONCEPT : SQL: WHERE experience <= 3.
+// EXPECT  : Experience values of three or fewer years.
+db.employees.find({experience: {$lte: 3}})
+
+
+
+
+
+
+
+// QUERY 013 | Inclusive salary range
+// PURPOSE : Find salaries from Rs. 8 to 12 lakh inclusive.
+// CONCEPT : SQL: WHERE salary BETWEEN 800000 AND 1200000.
+// EXPECT  : Both salary boundaries can match.
+db.employees.find({salary: {$gte: 800000, $lte: 1200000}})
+
+
+
+
+
+// QUERY 014 | Match any listed value ($in)
+// PURPOSE : Retrieve employees in any of three departments.
+// CONCEPT : SQL: WHERE department IN (...). Values are alternatives.
+// EXPECT  : Engineering, QA or AI employees.
+db.employees.find({department: {$in: ["Engineering", "QA", "AI"]}})
+
+// QUERY 015 | Exclude listed values ($nin)
+// PURPOSE : Exclude HR and Finance employees.
+// CONCEPT : Similar to SQL NOT IN for present non-null fields; missing fields can also match.
+// EXPECT  : Employees outside those departments.
+db.employees.find({department: {$nin: ["HR", "Finance"]}})
+
+// QUERY 016 | Combine conditions ($and)
+// PURPOSE : Find active Engineering employees with at least three years of experience.
+// CONCEPT : All conditions must be true. Separate field conditions in one filter object also
+//           imply AND.
+// EXPECT  : Only documents satisfying all three conditions.
+db.employees.find({$and: [{department: "Engineering"}, {isActive: true}, {experience: {$gte: 3}}]})
+
+
+
+
+
+// QUERY 017 | Alternative conditions ($or)
+// PURPOSE : Find HR employees or high-paid employees.
+// CONCEPT : SQL: WHERE department = 'HR' OR salary > 1200000.
+// EXPECT  : At least one condition matches.
+db.employees.find({$or: [{department: "HR"}, {salary: {$gt: 1200000}}]})
+
+
+
+
+// QUERY 018 | Negate a set of alternatives ($nor)
+// PURPOSE : Return employees who are neither in HR nor explicitly inactive.
+// CONCEPT : $nor requires every listed predicate to be false; absent fields can also match.
+// EXPECT  : Non-HR documents that are not marked false.
+db.employees.find({$nor: [{department: "HR"}, {isActive: false}]})
+
+// QUERY 019 | Negate a comparison ($not)
+// PURPOSE : Find documents not satisfying salary greater than 10 lakh.
+// CONCEPT : $not also matches documents where the field is missing; this differs from a
+//           simple <= filter.
+// EXPECT  : Salaries not above 1000000, plus missing salary fields if present.
+db.employees.find({salary: {$not: {$gt: 1000000}}})
+
+// QUERY 020 | Case-insensitive prefix search
+// PURPOSE : Find names starting with A or a.
+// CONCEPT : SQL analogy: LOWER(name) LIKE 'a%'. The ^ character anchors the beginning.
+// EXPECT  : Names starting with A, such as Amit, Arjun or Anjali.
+db.employees.find({name: {$regex: "^A", $options: "i"}})
+
+// QUERY 021 | Case-insensitive substring search
+// PURPOSE : Find designations containing the word developer.
+// CONCEPT : SQL analogy: LOWER(designation) LIKE '%developer%'. A broad regex may require
+//           scanning.
+// EXPECT  : Developer designations.
+db.employees.find({designation: {$regex: "developer", $options: "i"}})
+
+// QUERY 022 | Check field presence ($exists: true)
+// PURPOSE : Find documents containing workMode.
+// CONCEPT : Presence is different from a non-null value. Flexible schemas may omit a field.
+// EXPECT  : Generated records that include workMode, plus any other matches.
+db.employees.find({workMode: {$exists: true}})
+
+// QUERY 023 | Check missing fields ($exists: false)
+// PURPOSE : Find employees whose workMode field is absent.
+// CONCEPT : Earlier sample records may have fewer fields than the generated dataset.
+// EXPECT  : Matching older records, or an empty result.
+db.employees.find({workMode: {$exists: false}})
+
+// QUERY 024 | Filter by BSON data type ($type)
+// PURPOSE : Retrieve employees whose joiningDate is stored as a date.
+// CONCEPT : A string that looks like a date is not the same as a BSON Date.
+// EXPECT  : Documents containing BSON Date values.
+db.employees.find({joiningDate: {$type: "date"}})
+
+// QUERY 025 | Understand null and missing matching
+// PURPOSE : Find documents where workMode is null or missing.
+// CONCEPT : Equality to null matches both explicit null and missing values. To match only
+//           explicit null for this scalar field, use $type: 'null'.
+// EXPECT  : May return older records without workMode.
+db.employees.find({workMode: null})
+
+// QUERY 026 | Modulo condition ($mod)
+// PURPOSE : Find salaries evenly divisible by Rs. 1 lakh.
+// CONCEPT : The array contains divisor and remainder: [100000, 0]. Useful for numeric
+//           condition exercises.
+// EXPECT  : Annual salaries with no remainder when divided by 100000.
+db.employees.find({salary: {$mod: [100000, 0]}})
+
+
+
+
+
+
+
+
+// ============================================================================
+// 03 | EMBEDDED DOCUMENTS, ARRAYS & BSON DATES
+// Use document-oriented modeling features not normally represented by a single relational column.
+// ============================================================================
+
+// QUERY 027 | Query nested city using dot notation
+// PURPOSE : Retrieve Bengaluru-based employees.
+// CONCEPT : The dot path accesses a field inside the embedded address object.
+// EXPECT  : Employees whose address.city equals Bengaluru.
+db.employees.find({"address.city": "Bengaluru"})
+
+// QUERY 028 | Filter multiple nested fields
+// PURPOSE : Match both city and state in an embedded address.
+// CONCEPT : For this single embedded object, the two path predicates apply to the same
+//           address.
+// EXPECT  : Employees from Pune, Maharashtra.
+db.employees.find({"address.city": "Pune", "address.state": "Maharashtra"})
+
+// QUERY 029 | Find an array containing a value
+// PURPOSE : Find employees who have Java in their skills array.
+// CONCEPT : A scalar equality predicate can match an array element.
+// EXPECT  : Employees with Java as a skill.
+db.employees.find({skills: "Java"})
+
+// QUERY 030 | Require all listed array values ($all)
+// PURPOSE : Find employees who know both Java and MongoDB.
+// CONCEPT : The array can contain additional skills and the requested values can appear in
+//           any order.
+// EXPECT  : Employees with both skills.
+db.employees.find({skills: {$all: ["Java", "MongoDB"]}})
+
+// QUERY 031 | Match exact array length ($size)
+// PURPOSE : Retrieve employees who have exactly three skills.
+// CONCEPT : $size accepts an exact integer length, not a lower/upper range.
+// EXPECT  : Documents with three skills.
+db.employees.find({skills: {$size: 3}})
+
+// QUERY 032 | Match the entire array with order
+// PURPOSE : Find the exact three-skill array.
+// CONCEPT : For the seeded array of strings, equality requires the same values in the same
+//           order without extra elements.
+// EXPECT  : Matching Java Developer records.
+db.employees.find({skills: ["Java", "Spring Boot", "MySQL"]})
+
+// QUERY 033 | Query an array position
+// PURPOSE : Find employees whose first listed skill is Java.
+// CONCEPT : Array positions are zero-based. This differs from searching any array element.
+// EXPECT  : Documents whose first skill is Java.
+db.employees.find({"skills.0": "Java"})
+
+// QUERY 034 | Filter BSON dates
+// PURPOSE : Find employees who joined on or after January 1, 2024 (UTC).
+// CONCEPT : ISODate creates a BSON-compatible Date in mongosh. Compare actual dates, not
+//           formatted strings.
+// EXPECT  : Employees joining from the boundary onward.
+db.employees.find({joiningDate: {$gte: ISODate("2024-01-01T00:00:00Z")}})
+
+// QUERY 035 | Use a half-open date range
+// PURPOSE : Find employees who joined in calendar year 2024 (UTC).
+// CONCEPT : A half-open interval includes the start but excludes the next year's start.
+// EXPECT  : Only joining dates within 2024 UTC.
+db.employees.find({joiningDate: {$gte: ISODate("2024-01-01T00:00:00Z"), $lt: ISODate("2025-01-01T00:00:00Z")}})
+
+// QUERY 036 | Calculate a filter expression ($expr)
+// PURPOSE : Compare salary against a calculated threshold based on experience.
+// CONCEPT : $expr enables aggregation expressions inside a query. $salary and $experience
+//           reference document fields.
+// EXPECT  : Employees whose salary exceeds experience multiplied by 150000.
+db.employees.find({$expr: {$gt: ["$salary", {$multiply: ["$experience", 150000]}]}})
+
+
+
+
+
+
+
+// ============================================================================
+// 04 | PROJECTION, SORTING, PAGINATION & CURSORS
+// Control the result shape and volume returned to an application.
+// ============================================================================
+
+// QUERY 037 | Include selected fields (projection)
+// PURPOSE : Return only employee ID, name, and salary.
+// CONCEPT : SQL: SELECT empId, name, salary FROM employees. 1 includes and 0 excludes; _id is
+//           included by default unless suppressed.
+// EXPECT  : Three selected business fields per result.
+db.employees.find({}, {empId: 1, name: 1, salary: 1, _id: 0})
+
+// QUERY 038 | Exclude selected fields
+// PURPOSE : Hide salary, address, and skills from the output.
+// CONCEPT : An exclusion projection returns other fields. Do not mix inclusion and exclusion
+//           except for _id.
+// EXPECT  : Documents with the excluded fields omitted.
+db.employees.find({}, {salary: 0, address: 0, skills: 0})
+
+// QUERY 039 | Combine a filter and projection
+// PURPOSE : Display a compact active Engineering employee directory.
+// CONCEPT : The first find argument is the filter and the second defines the returned fields.
+// EXPECT  : Names and designations of matching employees.
+db.employees.find({department: "Engineering", isActive: true}, {empId: 1, name: 1, designation: 1, _id: 0})
+
+// QUERY 040 | Sort ascending
+// PURPOSE : List employees from lowest to highest salary.
+// CONCEPT : 1 means ascending, -1 means descending. SQL: ORDER BY salary ASC.
+// EXPECT  : Salaries in ascending order.
+db.employees.find({}, {name: 1, salary: 1, _id: 0}).sort({salary: 1})
+
+// QUERY 041 | Sort by multiple fields
+// PURPOSE : Group the displayed order by department, then salary descending.
+// CONCEPT : The final _id sort key breaks ties for deterministic ordering.
+// EXPECT  : Department order, with higher salaries first within each department.
+db.employees.find({}, {name: 1, department: 1, salary: 1, _id: 0}).sort({department: 1, salary: -1, _id: 1})
+
+// QUERY 042 | Limit query results
+// PURPOSE : Return the top five highest-paid employees.
+// CONCEPT : SQL analogy: ORDER BY salary DESC LIMIT 5; a stable tie-breaker is included.
+// EXPECT  : At most five documents.
+db.employees.find({}, {name: 1, salary: 1, _id: 0}).sort({salary: -1, _id: 1}).limit(5)
+
+// QUERY 043 | Paginate results with skip and limit
+// PURPOSE : Retrieve page two when the page size is ten.
+// CONCEPT : Formula: skip = (pageNumber - 1) * pageSize. Stable sorting prevents ambiguous
+//           page ordering. Large offsets may be inefficient.
+// EXPECT  : Up to ten results after the first ten.
+db.employees.find({}).sort({empId: 1, _id: 1}).skip(10).limit(10)
+
+// QUERY 044 | Count all documents
+// PURPOSE : Count employee records in the collection.
+// CONCEPT : SQL: SELECT COUNT(*) FROM employees. This count reflects the current dataset.
+// EXPECT  : 100, 108, or the actual count after any learner modifications.
+db.employees.countDocuments({})
+
+// QUERY 045 | Count filtered documents
+// PURPOSE : Count active Engineering employees.
+// CONCEPT : SQL: SELECT COUNT(*) ... WHERE department = 'Engineering' AND isActive = true.
+// EXPECT  : A single integer matching the current data.
+db.employees.countDocuments({department: "Engineering", isActive: true})
+
+// QUERY 046 | Find distinct values
+// PURPOSE : List unique department names.
+// CONCEPT : SQL: SELECT DISTINCT department FROM employees. Do not assume output order.
+// EXPECT  : An array of department names.
+db.employees.distinct("department")
+
+// QUERY 047 | Find the highest salary record
+// PURPOSE : Get one employee with the maximum salary.
+// CONCEPT : When multiple employees share the same maximum salary, the tie-breaker selects
+//           one.
+// EXPECT  : At most one document.
+db.employees.find({}, {empId: 1, name: 1, salary: 1, _id: 0}).sort({salary: -1, _id: 1}).limit(1)
+
+// QUERY 048 | Materialize a bounded cursor
+// PURPOSE : Convert up to five active employee results into an array.
+// CONCEPT : find returns a cursor; toArray loads its results into memory. Bound the result
+//           size.
+// EXPECT  : A JavaScript array of at most five documents.
+db.employees.find({isActive: true}, {empId: 1, name: 1, _id: 0}).sort({empId: 1, _id: 1}).limit(5).toArray()
+
+
+
+
+
+
+
+// ============================================================================
+// 05 | CREATE & UPDATE LAB
+// Use a dedicated employee_training_lab collection, leaving the source employee documents untouched.
+// ============================================================================
+
+// QUERY 049 | Create a dedicated practice collection
+// PURPOSE : Create an isolated collection for classroom write operations.
+// CONCEPT : Use only this handbook's reserved lab collection. If it already exists from an
+//           earlier run, use a fresh lab or skip this command only when it is your own
+//           practice collection.
+// EXPECT  : Collection creation succeeds; an existing namespace may be reported.
+db.createCollection("employee_training_lab")
+
+// QUERY 050 | Insert a single employee (insertOne)
+// PURPOSE : Insert one demonstration record with embedded objects and arrays.
+// CONCEPT : The explicit _id is intentional for repeatable cleanup; if omitted, MongoDB
+//           usually generates an ObjectId.
+// EXPECT  : An acknowledged insert with insertedId T100-A.
+db.employee_training_lab.insertOne({_id: "T100-A", trainingBatch: "TX100", empId: "LAB1001", name: "Demo Java Developer", department: "Engineering", salary: 600000, experience: 2, skills: ["Java", "MySQL"], address: {city: "Bengaluru", state: "Karnataka"}, projects: [{name: "HR Portal", hours: 40, status: "Active"}, {name: "Payroll", hours: 12, status: "Completed"}], isActive: true})
+
+// QUERY 051 | Insert multiple employees (insertMany)
+// PURPOSE : Insert two demonstration employees with a different document shape.
+// CONCEPT : The flexible document model permits optional fields unless validation rules
+//           restrict them.
+// EXPECT  : Two inserted IDs.
+db.employee_training_lab.insertMany([{_id: "T100-B", trainingBatch: "TX100", empId: "LAB1002", name: "Demo QA Engineer", department: "QA", salary: 500000, skills: ["Testing"], isActive: true}, {_id: "T100-C", trainingBatch: "TX100", empId: "LAB1003", name: "Demo React Developer", department: "Engineering", salary: 650000, skills: ["React"], isActive: true}])
+
+// QUERY 052 | Verify inserted lab records
+// PURPOSE : Inspect only this workbook's practice records.
+// CONCEPT : Filtering by the training marker separates our records from unrelated data.
+// EXPECT  : Three demo records after a successful fresh insert.
+db.employee_training_lab.find({trainingBatch: "TX100"})
+
+// QUERY 053 | Update selected fields ($set)
+// PURPOSE : Change a designation and nested address fields without replacing the entire
+//           document.
+// CONCEPT : The first argument selects the document; the update operator changes only named
+//           fields.
+// EXPECT  : matchedCount 1; modifiedCount 1 on the first run.
+db.employee_training_lab.updateOne({_id: "T100-A", trainingBatch: "TX100"}, {$set: {designation: "Senior Java Developer", "address.city": "Hyderabad", "address.state": "Telangana"}})
+
+// QUERY 054 | Increment a numeric field ($inc)
+// PURPOSE : Increase the demo employee's annual salary by Rs. 50,000.
+// CONCEPT : $inc is atomic for the matched document. A negative increment decreases a value.
+//           Repeating this query increments again.
+// EXPECT  : Salary becomes 650000 after one execution.
+db.employee_training_lab.updateOne({_id: "T100-A", trainingBatch: "TX100"}, {$inc: {salary: 50000}})
+
+// QUERY 055 | Update matching documents ($mul / updateMany)
+// PURPOSE : Increase both demo Engineering salaries by 10 percent.
+// CONCEPT : updateMany updates each matching document; the overall operation is not a
+//           multi-document transaction. Running again multiplies again.
+// EXPECT  : Both demo Engineering records match; salary changes on first run.
+db.employee_training_lab.updateMany({trainingBatch: "TX100", department: "Engineering", _id: {$in: ["T100-A", "T100-C"]}}, {$mul: {salary: 1.1}})
+
+// QUERY 056 | Add a unique skill ($addToSet)
+// PURPOSE : Add MongoDB to the skills array only if absent.
+// CONCEPT : $addToSet prevents adding an identical existing element; it does not deduplicate
+//           old entries.
+// EXPECT  : MongoDB appears in the skills array.
+db.employee_training_lab.updateOne({_id: "T100-A", trainingBatch: "TX100"}, {$addToSet: {skills: "MongoDB"}})
+
+// QUERY 057 | Append a skill ($push)
+// PURPOSE : Append AWS to the array.
+// CONCEPT : Unlike $addToSet, $push can append duplicates when repeated.
+// EXPECT  : AWS is appended.
+db.employee_training_lab.updateOne({_id: "T100-A", trainingBatch: "TX100"}, {$push: {skills: "AWS"}})
+
+// QUERY 058 | Remove matching array elements ($pull)
+// PURPOSE : Remove all matching MySQL skill values.
+// CONCEPT : $pull removes array elements that match the specified condition, not the entire
+//           field.
+// EXPECT  : MySQL is absent from the array.
+db.employee_training_lab.updateOne({_id: "T100-A", trainingBatch: "TX100"}, {$pull: {skills: "MySQL"}})
+
+// QUERY 059 | Add then remove a field ($unset)
+// PURPOSE : Remove the designation previously set in query 53.
+// CONCEPT : $unset removes the field itself rather than assigning null.
+// EXPECT  : designation is no longer present.
+db.employee_training_lab.updateOne({_id: "T100-A", trainingBatch: "TX100"}, {$unset: {designation: ""}})
+
+// QUERY 060 | Rename an existing field ($rename)
+// PURPOSE : Rename the experience field to yearsOfExperience.
+// CONCEPT : $rename removes the old name and writes the value under the new name. Avoid
+//           renaming onto a field that already holds important data.
+// EXPECT  : yearsOfExperience holds the old experience value.
+db.employee_training_lab.updateOne({_id: "T100-A", trainingBatch: "TX100"}, {$rename: {experience: "yearsOfExperience"}})
+
+// QUERY 061 | Replace a complete document (replaceOne)
+// PURPOSE : Replace the previous QA employee document with a new document.
+// CONCEPT : Fields omitted from the replacement are removed; _id remains unchanged when
+//           omitted.
+// EXPECT  : The T100-B record has the replacement content.
+db.employee_training_lab.replaceOne({_id: "T100-B", trainingBatch: "TX100"}, {trainingBatch: "TX100", empId: "LAB1002", name: "Demo Senior QA Engineer", department: "QA", salary: 750000, skills: ["Selenium", "API Testing"], isActive: true})
+
+// QUERY 062 | Update or insert (upsert)
+// PURPOSE : Create a demo employee only when the target does not exist.
+// CONCEPT : $setOnInsert runs only during an upsert insert. Existing target documents remain
+//           unchanged.
+// EXPECT  : One upserted ID on the first run; a match on repeat.
+db.employee_training_lab.updateOne({_id: "T100-D", trainingBatch: "TX100"}, {$setOnInsert: {empId: "LAB1004", name: "Demo DevOps Engineer", department: "DevOps", salary: 900000, skills: ["Docker"], isActive: true}}, {upsert: true})
+
+// QUERY 063 | Batch multiple operations (bulkWrite)
+// PURPOSE : Send two different updates in one bulk operation.
+// CONCEPT : bulkWrite can combine insert, update, replace and delete models. Ordered
+//           execution is the default; it is not automatically a transaction.
+// EXPECT  : Two target records match.
+db.employee_training_lab.bulkWrite([{updateOne: {filter: {_id: "T100-A", trainingBatch: "TX100"}, update: {$set: {workMode: "Hybrid"}}}}, {updateOne: {filter: {_id: "T100-D", trainingBatch: "TX100"}, update: {$set: {workMode: "Remote"}}}}])
+
+// QUERY 064 | Match one embedded array element ($elemMatch)
+// PURPOSE : Find records with one project satisfying both status and hours conditions.
+// CONCEPT : $elemMatch ensures all conditions apply to the same embedded array element, not
+//           different elements.
+// EXPECT  : The T100-A record matches.
+db.employee_training_lab.find({trainingBatch: "TX100", projects: {$elemMatch: {status: "Active", hours: {$gte: 30}}}})
+
+// QUERY 065 | Update selected embedded array elements (arrayFilters)
+// PURPOSE : Increase hours only for active projects in a demo record.
+// CONCEPT : The named positional identifier $[p] applies the update to all array elements
+//           satisfying arrayFilters.
+// EXPECT  : The active HR Portal project moves from 40 to 45 hours after one execution.
+db.employee_training_lab.updateOne({_id: "T100-A", trainingBatch: "TX100"}, {$inc: {"projects.$[p].hours": 5}}, {arrayFilters: [{"p.status": "Active"}]})
+
+
+
+
+
+
+
+
+// ============================================================================
+// 06 | DELETE OPERATIONS & VERIFICATION
+// Teach safe deletion by targeting explicit lab identifiers and verifying what remains.
+// ============================================================================
+
+// QUERY 066 | Delete a single practice document
+// PURPOSE : Remove the QA demo record only.
+// CONCEPT : deleteOne removes at most one matching document. Preview a filter with find
+//           before deleting real data.
+// EXPECT  : deletedCount 1 on the first run.
+db.employee_training_lab.deleteOne({_id: "T100-B", trainingBatch: "TX100"})
+
+// QUERY 067 | Delete multiple practice documents
+// PURPOSE : Remove two explicitly identified training records.
+// CONCEPT : deleteMany removes every matching document. Never use an empty filter against
+//           important data.
+// EXPECT  : deletedCount 2 if both demo records exist.
+db.employee_training_lab.deleteMany({_id: {$in: ["T100-C", "T100-D"]}, trainingBatch: "TX100"})
+
+// QUERY 068 | Verify remaining practice records
+// PURPOSE : Confirm the targeted records were removed while the remaining demo survives.
+// CONCEPT : Use read operations after write operations to verify actual database state.
+// EXPECT  : The T100-A employee remains; the original employees collection is unchanged.
+db.employee_training_lab.find({trainingBatch: "TX100"})
+
+
+
+
+
+
+
+// ============================================================================
+// 07 | AGGREGATION & ANALYTICS
+// Build reporting pipelines with filtering, transformation, grouping, ranking and multidimensional analysis.
+// ============================================================================
+
+// QUERY 069 | Filter a pipeline ($match)
+// PURPOSE : Start an aggregation pipeline by selecting active Engineering employees.
+// CONCEPT : $match is analogous to SQL WHERE; filtering early often reduces later work.
+// EXPECT  : Only matching documents continue through the pipeline.
+db.employees.aggregate([{$match: {department: "Engineering", isActive: true}}])
+
+// QUERY 070 | Reshape and calculate fields ($project)
+// PURPOSE : Return a salary report expressed in lakhs.
+// CONCEPT : Aggregation $project can calculate or rename output fields without modifying
+//           stored documents.
+// EXPECT  : A compact report containing salaryLakh.
+db.employees.aggregate([{$project: {_id: 0, empId: 1, name: 1, annualSalary: "$salary", salaryLakh: {$round: [{$divide: ["$salary", 100000]}, 2]}}}])
+
+// QUERY 071 | Add a calculated field ($addFields)
+// PURPOSE : Calculate monthly salary while retaining original fields.
+// CONCEPT : $addFields enriches pipeline documents. It does not persist changes unless a
+//           writing stage is used.
+// EXPECT  : Five or fewer records with monthlySalary.
+db.employees.aggregate([{$addFields: {monthlySalary: {$round: [{$divide: ["$salary", 12]}, 2]}}}, {$limit: 5}])
+
+// QUERY 072 | Group by department ($group / $sum)
+// PURPOSE : Count employees in each department.
+// CONCEPT : SQL: SELECT department, COUNT(*) FROM employees GROUP BY department.
+// EXPECT  : One result per department.
+db.employees.aggregate([{$group: {_id: "$department", employeeCount: {$sum: 1}}}, {$sort: {_id: 1}}])
+
+// QUERY 073 | Compute group statistics ($avg, $min, $max, $sum)
+// PURPOSE : Create department-wise salary statistics.
+// CONCEPT : Accumulator operators summarize all documents in each group.
+// EXPECT  : Average, minimum, maximum and total annual salary by department.
+db.employees.aggregate([{$group: {_id: "$department", avgSalary: {$avg: "$salary"}, minSalary: {$min: "$salary"}, maxSalary: {$max: "$salary"}, totalSalary: {$sum: "$salary"}}}])
+
+// QUERY 074 | Filter, group and sort a report
+// PURPOSE : Rank departments by active employee count.
+// CONCEPT : Filter first, group next, sort the grouped results last.
+// EXPECT  : Departments ordered by active headcount.
+db.employees.aggregate([{$match: {isActive: true}}, {$group: {_id: "$department", activeEmployees: {$sum: 1}}}, {$sort: {activeEmployees: -1, _id: 1}}])
+
+// QUERY 075 | Sort and limit a pipeline
+// PURPOSE : Create a top-five annual salary report.
+// CONCEPT : A pipeline can implement ordering, limiting and projection in sequence.
+// EXPECT  : At most five highest-paid employee records.
+db.employees.aggregate([{$sort: {salary: -1, _id: 1}}, {$limit: 5}, {$project: {_id: 0, name: 1, salary: 1, department: 1}}])
+
+// QUERY 076 | Expand each array value ($unwind)
+// PURPOSE : Turn an employee skills array into separate skill rows.
+// CONCEPT : $unwind emits one pipeline document per array element. The stored employee
+//           remains unchanged.
+// EXPECT  : Employee-skill rows, capped at twelve.
+db.employees.aggregate([{$unwind: "$skills"}, {$project: {_id: 0, name: 1, skill: "$skills"}}, {$limit: 12}])
+
+// QUERY 077 | Calculate skill popularity
+// PURPOSE : Identify the most frequently listed technical and business skills.
+// CONCEPT : Each array occurrence is counted. If duplicate skills exist within one employee,
+//           that employee contributes multiple occurrences.
+// EXPECT  : Skill counts sorted from highest to lowest.
+db.employees.aggregate([{$unwind: "$skills"}, {$group: {_id: "$skills", occurrences: {$sum: 1}}}, {$sort: {occurrences: -1, _id: 1}}])
+
+// QUERY 078 | Group by embedded address field
+// PURPOSE : Count employees by city.
+// CONCEPT : A dotted field path can be used as a grouping key; missing city values group
+//           under null.
+// EXPECT  : City-wise employee counts.
+db.employees.aggregate([{$group: {_id: "$address.city", employeeCount: {$sum: 1}}}, {$sort: {employeeCount: -1, _id: 1}}])
+
+// QUERY 079 | Categorize annual salaries ($bucket)
+// PURPOSE : Create salary bands for HR reporting.
+// CONCEPT : Each bucket includes its lower bound and excludes its upper bound; default
+//           captures unmatched values.
+// EXPECT  : Counts and average salary by salary band.
+db.employees.aggregate([{$bucket: {groupBy: "$salary", boundaries: [0, 500000, 1000000, 1500000, 2000000], default: "Other", output: {employees: {$sum: 1}, averageSalary: {$avg: "$salary"}}}}])
+
+// QUERY 080 | Produce multiple reports together ($facet)
+// PURPOSE : Generate department counts, active headcount and top salaries in one result.
+// CONCEPT : $facet runs several sub-pipelines over the same input and returns each output as
+//           an array.
+// EXPECT  : One document containing three report arrays.
+db.employees.aggregate([{$facet: {byDepartment: [{$group: {_id: "$department", count: {$sum: 1}}}], activeSummary: [{$match: {isActive: true}}, {$count: "activeEmployees"}], highestPaid: [{$sort: {salary: -1, _id: 1}}, {$limit: 3}, {$project: {_id: 0, name: 1, salary: 1}}]}}])
+
+// QUERY 081 | Create conditional classifications ($cond)
+// PURPOSE : Label employees according to whether they earn at least Rs. 10 lakh.
+// CONCEPT : $cond follows if/then/else logic, similar to SQL CASE WHEN.
+// EXPECT  : A sample of ten records with salaryCategory.
+db.employees.aggregate([{$project: {_id: 0, name: 1, salary: 1, salaryCategory: {$cond: [{$gte: ["$salary", 1000000]}, "10 LPA and above", "Below 10 LPA"]}}}, {$limit: 10}])
+
+// QUERY 082 | Group employees by joining year and month
+// PURPOSE : Create a monthly employee-joining report.
+// CONCEPT : Filter to date fields first; $year and $month extract UTC calendar components by
+//           default.
+// EXPECT  : Chronological year/month counts.
+db.employees.aggregate([{$match: {joiningDate: {$type: "date"}}}, {$group: {_id: {year: {$year: "$joiningDate"}, month: {$month: "$joiningDate"}}, joined: {$sum: 1}}}, {$sort: {"_id.year": 1, "_id.month": 1}}])
+
+// QUERY 083 | Collect unique cities per department ($addToSet)
+// PURPOSE : List distinct office cities for each department.
+// CONCEPT : The accumulator $addToSet collects unique values within a group; array order is
+//           unspecified.
+// EXPECT  : Each department has an array of distinct cities.
+db.employees.aggregate([{$group: {_id: "$department", locations: {$addToSet: "$address.city"}}}, {$sort: {_id: 1}}])
+
+// QUERY 084 | Rank salaries within each department ($setWindowFields)
+// PURPOSE : Assign each employee a salary rank within their department.
+// CONCEPT : Similar to SQL RANK() OVER (PARTITION BY department ORDER BY salary DESC). Tied
+//           salaries share a rank and may create gaps.
+// EXPECT  : Employee ranks starting at 1 per department.
+db.employees.aggregate([{$setWindowFields: {partitionBy: "$department", sortBy: {salary: -1}, output: {salaryRank: {$rank: {}}}}}, {$project: {_id: 0, name: 1, department: 1, salary: 1, salaryRank: 1}}, {$sort: {department: 1, salaryRank: 1, name: 1}}])
+
+
+
+
+
+
+
+// ============================================================================
+// 08 | CROSS-COLLECTION LOOKUPS
+// Demonstrate the difference between embedded documents and referenced collections.
+// ============================================================================
+
+// QUERY 085 | Create small reference data with upserts
+// PURPOSE : Create a separate reference collection with three fictional department
+//           definitions.
+// CONCEPT : This creates the reserved training collection implicitly if needed. The same IDs
+//           are reused without overwriting existing reference content.
+// EXPECT  : Three reference rows after a fresh run.
+db.employee_training_departments.bulkWrite([{updateOne: {filter: {_id: "TX100-ENG"}, update: {$setOnInsert: {trainingBatch: "TX100", departmentName: "Engineering", departmentCode: "ENG", description: "Software development"}}, upsert: true}}, {updateOne: {filter: {_id: "TX100-QA"}, update: {$setOnInsert: {trainingBatch: "TX100", departmentName: "QA", departmentCode: "QA", description: "Quality engineering"}}, upsert: true}}, {updateOne: {filter: {_id: "TX100-AI"}, update: {$setOnInsert: {trainingBatch: "TX100", departmentName: "AI", departmentCode: "AI", description: "Artificial intelligence"}}, upsert: true}}])
+
+// QUERY 086 | Join two collections ($lookup)
+// PURPOSE : Enrich employee results with matching department definitions.
+// CONCEPT : $lookup is a left outer join-style operation; joined records appear in an array.
+//           Only three demo departments have definitions.
+// EXPECT  : Employee records with departmentDetails arrays, which may be empty.
+db.employees.aggregate([{$lookup: {from: "employee_training_departments", localField: "department", foreignField: "departmentName", as: "departmentDetails"}}, {$project: {_id: 0, name: 1, department: 1, departmentDetails: 1}}, {$limit: 10}])
+
+// QUERY 087 | Flatten joined details with $unwind
+// PURPOSE : Return a department code as a scalar field where reference data exists.
+// CONCEPT : preserveNullAndEmptyArrays keeps employees without a joined department.
+// EXPECT  : A flat result; departmentCode may be absent for unmatched employees.
+db.employees.aggregate([{$lookup: {from: "employee_training_departments", localField: "department", foreignField: "departmentName", as: "departmentDetails"}}, {$unwind: {path: "$departmentDetails", preserveNullAndEmptyArrays: true}}, {$project: {_id: 0, name: 1, department: 1, departmentCode: "$departmentDetails.departmentCode"}}, {$limit: 10}])
+
+// QUERY 088 | Use a correlated lookup pipeline
+// PURPOSE : Join using a variable, filter reference rows and project selected fields.
+// CONCEPT : let exposes a local value as $$dept inside the foreign pipeline; $expr compares
+//           it to a foreign field.
+// EXPECT  : Matched reference arrays with only code and description.
+db.employees.aggregate([{$lookup: {from: "employee_training_departments", let: {dept: "$department"}, pipeline: [{$match: {trainingBatch: "TX100", $expr: {$eq: ["$departmentName", "$$dept"]}}}, {$project: {_id: 0, departmentCode: 1, description: 1}}], as: "matchedDepartment"}}, {$limit: 10}])
+
+// QUERY 089 | Use $sortByCount as a reporting shortcut
+// PURPOSE : Count departments and sort counts descending in one stage.
+// CONCEPT : Equivalent in intent to grouping with count and then sorting count descending.
+//           Tie order is not guaranteed.
+// EXPECT  : Department counts, largest first.
+db.employees.aggregate([{$sortByCount: "$department"}])
+
+
+
+
+
+
+
+
+
+// ============================================================================
+// 09 | INDEXES, EXPLAIN & SCHEMA VALIDATION
+// Introduce performance analysis and enforce data quality on a separate classroom collection.
+// ============================================================================
+
+// QUERY 090 | Create a compound index
+// PURPOSE : Index department ascending and salary descending for relevant read patterns.
+// CONCEPT : Indexes trade storage and write overhead for potential read speed. The default
+//           index name matches the earlier 40-query handbook, so an identical existing index
+//           can be reused.
+// EXPECT  : An index name or an existing-index message.
+db.employees.createIndex({department: 1, salary: -1})
+
+// QUERY 091 | List indexes
+// PURPOSE : Inspect existing indexes and their key order.
+// CONCEPT : The standard _id index is unique. Observe compound index field order in the key
+//           document.
+// EXPECT  : An array of index definitions.
+db.employees.getIndexes()
+
+// QUERY 092 | Explain a find query and sort
+// PURPOSE : Inspect how MongoDB executes the department-and-salary query.
+// CONCEPT : Review winningPlan, totalKeysExamined, totalDocsExamined and nReturned. IXSCAN
+//           suggests an index scan; COLLSCAN indicates a collection scan. The optimizer
+//           selects the plan.
+// EXPECT  : A query plan and execution statistics.
+db.employees.find({department: "Engineering"}).sort({salary: -1}).explain("executionStats")
+
+// QUERY 093 | Explain an aggregation pipeline
+// PURPOSE : Inspect the execution of a filtered and sorted reporting pipeline.
+// CONCEPT : Pipeline optimizations can move or combine stages. Look at actual execution stats
+//           instead of assuming an index was used.
+// EXPECT  : An explain document describing the pipeline and plan.
+db.employees.explain("executionStats").aggregate([{$match: {department: "Engineering"}}, {$sort: {salary: -1}}, {$limit: 5}])
+
+// QUERY 094 | Create a unique partial index on the lab
+// PURPOSE : Enforce distinct business IDs for this workbook's training records.
+// CONCEPT : The unique constraint applies only to documents matching the partial filter.
+//           Duplicate IDs within that set are rejected.
+// EXPECT  : A named unique partial index.
+db.employee_training_lab.createIndex({empId: 1}, {name: "tx100_unique_lab_empId", unique: true, partialFilterExpression: {trainingBatch: "TX100"}})
+
+// QUERY 095 | Apply JSON Schema validation to the lab
+// PURPOSE : Require a business ID, employee name and non-negative numeric salary in the lab.
+// CONCEPT : Schema validation is independent of flexible default schemas; moderate validation
+//           checks inserts and updates to already-valid documents. This changes only the
+//           reserved practice collection.
+// EXPECT  : A successful collMod result (ok: 1).
+db.runCommand({collMod: "employee_training_lab", validator: {$jsonSchema: {bsonType: "object", required: ["empId", "name", "salary"], properties: {empId: {bsonType: "string"}, name: {bsonType: "string"}, salary: {bsonType: ["int", "long", "double", "decimal"], minimum: 0}}}}, validationLevel: "moderate", validationAction: "error"})
+
+// QUERY 096 | Inspect the lab collection validator
+// PURPOSE : Inspect the collection options, including the schema validator.
+// CONCEPT : This is metadata, not employee documents. The validator appears under the
+//           collection options.
+// EXPECT  : Collection metadata containing the JSON Schema.
+db.getCollectionInfos({name: "employee_training_lab"})
+
+// QUERY 097 | Test a valid document after schema validation
+// PURPOSE : Verify that a document satisfying the required fields is accepted.
+// CONCEPT : A record with missing name, string salary or negative salary would be rejected by
+//           the validator. This numbered command intentionally succeeds.
+// EXPECT  : An acknowledged insert with insertedId T100-E.
+db.employee_training_lab.insertOne({_id: "T100-E", trainingBatch: "TX100", empId: "LAB1005", name: "Demo Valid Employee", salary: 550000, department: "Training", isActive: true})
+
+
+
+
+
+
+// ============================================================================
+// 10 | CLASSROOM CLEANUP & FINAL VERIFICATION
+// Remove temporary documents using exact IDs and confirm that the source dataset remains available.
+// ============================================================================
+
+// QUERY 098 | Remove remaining employee practice records
+// PURPOSE : Remove only the exact lab documents created by this handbook.
+// CONCEPT : The lab collection, validation and indexes remain for future classes. Run this
+//           query before repeating the lab if previous demo records still exist.
+// EXPECT  : Normally deletedCount 2 after query 97; can differ if the lab was run partially.
+db.employee_training_lab.deleteMany({trainingBatch: "TX100", _id: {$in: ["T100-A", "T100-B", "T100-C", "T100-D", "T100-E"]}})
+
+
+// QUERY 099 | Remove temporary department reference records
+// PURPOSE : Clean up the three demonstration reference records.
+// CONCEPT : No employee records are deleted. Re-run query 85 to recreate these references for
+//           another demonstration.
+// EXPECT  : Normally deletedCount 3.
+db.employee_training_departments.deleteMany({trainingBatch: "TX100", _id: {$in: ["TX100-ENG", "TX100-QA", "TX100-AI"]}})
+
+
+// QUERY 100 | Confirm the original dataset remains intact
+// PURPOSE : Compare the total employee count with query 44.
+// CONCEPT : No command in this handbook inserts, updates or deletes documents in the original
+//           employees collection. The only intended change there is its compound index.
+// EXPECT  : The same count as query 44 unless independent activity changed the dataset.
+db.employees.countDocuments({})
+
+
+
+
+
+// =============================================================================
+// INSTRUCTOR QUICK REFERENCE | MONGODB VS SQL
+// =============================================================================
+//
+// Database       <-> Database / Schema
+// Collection     <-> Table
+// Document       <-> Row
+// Field          <-> Column
+// _id            <-> Primary key (mandatory document identifier)
+// find(filter)   <-> SELECT ... WHERE ...
+// insertOne      <-> INSERT (one record)
+// insertMany     <-> INSERT (multiple records)
+// updateOne      <-> UPDATE a single selected record
+// deleteMany     <-> DELETE ... WHERE ...
+// $group         <-> GROUP BY
+// $lookup        <-> LEFT JOIN-style enrichment
+// createIndex    <-> CREATE INDEX
+//
+// MongoDB documents also support arrays, embedded objects, flexible schemas,
+// BSON-specific types and pipeline-based transformations.
+//
+// COMPASS QUERY BAR EXAMPLE
+// Filter : {department: "Engineering", isActive: true}
+// Project: {empId: 1, name: 1, salary: 1, _id: 0}
+// Sort   : {salary: -1, _id: 1}
+// Skip   : 0
+// Limit  : 10
+//
+// OFFICIAL REFERENCE
+// MongoDB Database Manual: https://www.mongodb.com/docs/manual/
+// MongoDB Shell:          https://www.mongodb.com/docs/mongodb-shell/
+// MongoDB Compass:        https://www.mongodb.com/docs/compass/
+//
+// =============================================================================
+// END OF HANDBOOK | 100 NUMBERED COMMANDS
+// =============================================================================
